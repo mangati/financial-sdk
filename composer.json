@@ -1,0 +1,64 @@
+{
+    "name": "mangati/financial-sdk",
+    "description": "Monorepo dos SDKs PHP financeiros da Mangati",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "mangati/abacatepay-sdk": "@dev",
+        "mangati/bs2-sdk": "@dev",
+        "mangati/financial-core": "@dev",
+        "mangati/inter-sdk": "@dev",
+        "mangati/sicoob-sdk": "@dev",
+        "mangati/woovi-sdk": "@dev",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^10.5",
+        "slevomat/coding-standard": "^8.14",
+        "squizlabs/php_codesniffer": "^3.8|^4.0",
+        "symfony/cache": "^6.4|^7.0|^8.0",
+        "symfony/clock": "^6.4|^7.0|^8.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "versions": {
+                    "mangati/financial-core": "0.1.x-dev",
+                    "mangati/bs2-sdk": "0.1.x-dev",
+                    "mangati/inter-sdk": "0.1.x-dev",
+                    "mangati/abacatepay-sdk": "0.1.x-dev",
+                    "mangati/woovi-sdk": "0.1.x-dev"
+                }
+            }
+        }
+    ],
+    "autoload-dev": {
+        "psr-4": {
+            "Mangati\\Financial\\Tests\\": "packages/financial-core/tests/",
+            "Mangati\\Bs2\\Tests\\": "packages/bs2-sdk/tests/",
+            "Mangati\\Inter\\Tests\\": "packages/inter-sdk/tests/",
+            "Mangati\\AbacatePay\\Tests\\": "packages/abacatepay-sdk/tests/",
+            "Mangati\\Woovi\\Tests\\": "packages/woovi-sdk/tests/",
+            "Mangati\\Sicoob\\Tests\\": "packages/sicoob-sdk/tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "cs": "phpcs",
+        "stan": "phpstan --memory-limit=1G",
+        "test": "phpunit",
+        "check": [
+            "@cs",
+            "@stan",
+            "@test"
+        ]
+    }
+}

@@ -1,0 +1,44 @@
+name: Split
+
+# Publica cada pacote no repositório dele: a main a cada push, e uma versão a
+# cada tag <pacote>/vX.Y.Z.
+on:
+  push:
+    branches: [main]
+    tags: ["*/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split-${{ github.ref }}
+
+env:
+  SPLIT_REMOTE: https://x-access-token:${{ secrets.SPLIT_TOKEN }}@github.com/mangati
+
+jobs:
+  main:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [financial-core, sicoob-sdk, bs2-sdk, inter-sdk, abacatepay-sdk, woovi-sdk]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bin/split.sh ${{ matrix.package }} main
+
+  tag:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bin/split.sh "${TAG%%/*}" "${TAG#*/}"
+        env:
+          TAG: ${{ github.ref_name }}

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <ruleset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/squizlabs/php_codesniffer/phpcs.xsd">
-
     <arg name="basepath" value="."/>
     <arg name="cache" value=".phpcs-cache"/>
     <arg name="colors"/>
@@ -11,11 +9,10 @@
     <rule ref="PSR12"/>
     <rule ref="SlevomatCodingStandard.Namespaces.UnusedUses">
         <properties>
-            <property name="searchAnnotations" value="true" />
+            <property name="searchAnnotations" value="true"/>
         </properties>
     </rule>
 
-    <file>src/</file>
-    <file>tests/</file>
-
+    <file>packages/</file>
+    <exclude-pattern>*/vendor/*</exclude-pattern>
 </ruleset>
