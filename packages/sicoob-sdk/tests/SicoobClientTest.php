@@ -7,11 +7,13 @@ namespace Mangati\Sicoob\Tests;
 use DateTimeImmutable;
 use Mangati\Financial\Exception\ApiException;
 use Mangati\Financial\Token\InMemoryTokenStore;
+use Mangati\Sicoob\Dto\CobrancaBancaria\AlteracaoBoleto;
+use Mangati\Sicoob\Dto\CobrancaBancaria\AlterarBoletoRequest;
+use Mangati\Sicoob\Dto\CobrancaBancaria\AlterarPagadorRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\AtualizarWebhookRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\BaixarBoletoRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\CadastrarWebhookRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\ConsultaBoletoRequest;
-use Mangati\Sicoob\Dto\CobrancaBancaria\ProrrogacaoDataVencimento;
 use Mangati\Sicoob\Dto\CobrancaBancaria\SegundaViaBoletoRequest;
 use Mangati\Sicoob\Dto\ContaCorrente\ConsultaExtratoRequest;
 use Mangati\Sicoob\Dto\Credenciais;
@@ -19,6 +21,7 @@ use Mangati\Sicoob\Dto\Pix\ConsultaPixRequest;
 use Mangati\Sicoob\Dto\Pix\NovaCobrancaVencimentoRequest;
 use Mangati\Sicoob\Exception\SicoobException;
 use Mangati\Sicoob\Model\CobrancaBancaria\Boleto;
+use Mangati\Sicoob\Model\CobrancaBancaria\Pagador;
 use Mangati\Sicoob\Model\Pix\CalendarioVencimento;
 use Mangati\Sicoob\Model\Pix\JurosMulta;
 use Mangati\Sicoob\Model\Pix\Pessoa;
@@ -30,6 +33,7 @@ use Mangati\Sicoob\Types\CobrancaBancaria\TipoMulta;
 use Mangati\Sicoob\Types\ContaCorrente\SituacaoBoleto;
 use Mangati\Sicoob\Types\Pix\ModalidadeJuros;
 use Mangati\Sicoob\Types\Pix\ModalidadeMulta;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -99,28 +103,79 @@ final class SicoobClientTest extends TestCase
             self::COBRANCA . '/boletos?numeroCliente=1&codigoModalidade=2&nossoNumero=3',
             $this->requests[1]['url'],
         );
-        $this->assertStringStartsWith(self::COBRANCA . '/boletos/segunda-via?', $this->requests[2]['url']);
+        $this->assertSame(
+            self::COBRANCA . '/boletos/segunda-via?numeroCliente=1&codigoModalidade=2&nossoNumero=3&gerarPdf=true',
+            $this->requests[2]['url'],
+        );
     }
 
-    public function testProrrogarVencimento(): void
+    /** @param array<string, mixed> $expected */
+    #[DataProvider('alteracoes')]
+    public function testAlterarBoleto(AlteracaoBoleto $alteracao, array $expected): void
     {
-        $prorrogacao = new ProrrogacaoDataVencimento(1, 2, '3', new DateTimeImmutable('2026-12-20'));
-        $answer = static fn (int $codigo): MockResponse => self::json(
-            ['resultado' => [['status' => ['codigo' => $codigo, 'mensagem' => 'Título baixado']]]],
-            207,
-        );
-        $client = $this->client([self::token(), $answer(200), $answer(400), self::json(['resultado' => []], 207)]);
+        $this->client([self::token(), new MockResponse('', ['http_code' => 204])])
+            ->alterarBoleto(new AlterarBoletoRequest(3, 1, 2, $alteracao));
 
-        $client->prorrogarVencimento($prorrogacao);
+        $this->assertStringContainsString('scope=boletos_alteracao', $this->requests[0]['options']['body']);
         $this->assertSame('PATCH', $this->requests[1]['method']);
+        $this->assertSame(self::COBRANCA . '/boletos/3', $this->requests[1]['url']);
+        $this->assertSame(['numeroCliente' => 1, 'codigoModalidade' => 2, ...$expected], $this->sent(1));
+    }
 
-        $refused = $this->errorOf(static fn () => $client->prorrogarVencimento($prorrogacao));
-        $this->assertSame('Sicoob: Título baixado', $refused->getMessage());
-        $this->assertSame(400, $refused->statusCode);
-        $this->assertFalse($refused->isUncertain);
+    /** @return iterable<string, array{AlteracaoBoleto, array<string, mixed>}> */
+    public static function alteracoes(): iterable
+    {
+        $data = new DateTimeImmutable('2027-01-20 15:00');
 
-        $empty = $this->errorOf(static fn () => $client->prorrogarVencimento($prorrogacao));
-        $this->assertTrue($empty->isUncertain);
+        yield 'vencimento' => [
+            AlteracaoBoleto::vencimento($data),
+            ['prorrogacaoVencimento' => ['dataVencimento' => '2027-01-20']],
+        ];
+        yield 'limite de pagamento' => [
+            AlteracaoBoleto::limitePagamento($data),
+            ['prorrogacaoLimitePagamento' => ['dataLimitePagamento' => '2027-01-20']],
+        ];
+        yield 'valor' => [AlteracaoBoleto::valor('10.50'), ['valorNominal' => ['valor' => 10.5]]];
+        yield 'abatimento' => [AlteracaoBoleto::abatimento('1.50'), ['abatimento' => ['valorAbatimento' => 1.5]]];
+        yield 'multa' => [
+            AlteracaoBoleto::multa(TipoMulta::PERCENTUAL, '2.50', $data),
+            ['multa' => ['tipoMulta' => 2, 'dataMulta' => '2027-01-20', 'valorMulta' => 2.5]],
+        ];
+        yield 'sem multa' => [AlteracaoBoleto::multa(TipoMulta::ISENTO), ['multa' => ['tipoMulta' => 0]]];
+        yield 'juros' => [
+            AlteracaoBoleto::jurosMora(TipoJurosMora::TAXA_MENSAL, '1.50', $data),
+            ['jurosMora' => ['tipoJurosMora' => 2, 'dataJurosMora' => '2027-01-20', 'valorJurosMora' => 1.5]],
+        ];
+        yield 'seu número' => [AlteracaoBoleto::seuNumero('209'), ['seuNumero' => ['seuNumero' => '209']]];
+        yield 'espécie' => [
+            AlteracaoBoleto::especieDocumento('FAT'),
+            ['especieDocumento' => ['codigoEspecieDocumento' => 'FAT']],
+        ];
+        yield 'pix' => [AlteracaoBoleto::pix(false), ['pix' => ['utilizarPix' => false]]];
+    }
+
+    public function testAlterarPagador(): void
+    {
+        $pagador = new Pagador('98765432185', 'Ana', 'Rua 1', 'Sul', 'Vila', '72320000', 'DF', '');
+
+        $this->client([self::token(), new MockResponse('', ['http_code' => 204])])
+            ->alterarPagador(new AlterarPagadorRequest(1, $pagador));
+
+        $this->assertSame(['PUT', self::COBRANCA . '/pagadores'], [
+            $this->requests[1]['method'],
+            $this->requests[1]['url'],
+        ]);
+        $this->assertSame([
+            'numeroCliente' => 1,
+            'numeroCpfCnpj' => '98765432185',
+            'nome' => 'Ana',
+            'endereco' => 'Rua 1',
+            'bairro' => 'Sul',
+            'cidade' => 'Vila',
+            'cep' => '72320000',
+            'uf' => 'DF',
+            'email' => '',
+        ], $this->sent(1));
     }
 
     public function testBaixarBoleto(): void

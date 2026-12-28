@@ -12,14 +12,14 @@ use Mangati\Financial\Token\InMemoryTokenStore;
 use Mangati\Financial\Token\TokenStoreInterface;
 use Mangati\Financial\Util\Data;
 use Mangati\Sicoob\Dto\AuthenticationToken;
+use Mangati\Sicoob\Dto\CobrancaBancaria\AlterarBoletoRequest;
+use Mangati\Sicoob\Dto\CobrancaBancaria\AlterarPagadorRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\AtualizarWebhookRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\BaixarBoletoRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\CadastrarWebhookRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\ConsultaBoletoRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\ConsultarWebhooksRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\IncluirBoletoRequest;
-use Mangati\Sicoob\Dto\CobrancaBancaria\ProrrogacaoDataVencimento;
-use Mangati\Sicoob\Dto\CobrancaBancaria\ProrrogarDatasVencimentoRequest;
 use Mangati\Sicoob\Dto\CobrancaBancaria\SegundaViaBoletoRequest;
 use Mangati\Sicoob\Dto\ContaCorrente\ConsultaExtratoRequest;
 use Mangati\Sicoob\Dto\ContaCorrente\ConsultaSaldoRequest;
@@ -52,8 +52,6 @@ final class SicoobClient
 {
     private const PROVIDER = 'Sicoob';
     private const TOKEN_MARGIN_SECONDS = 30;
-    private const HTTP_OK = 200;
-    private const HTTP_REDIRECTION = 300;
     private const HTTP_UNAUTHORIZED = 401;
     private const HTTP_NOT_FOUND = 404;
 
@@ -118,22 +116,30 @@ final class SicoobClient
         )->resultado;
     }
 
-    /** @throws ApiException também quando a API responde com sucesso, mas não prorroga o boleto */
-    public function prorrogarVencimento(ProrrogacaoDataVencimento $prorrogacao): void
+    /**
+     * Altera um dado de um boleto registrado, como AlteracaoBoleto::vencimento().
+     *
+     * @throws ApiException
+     */
+    public function alterarBoleto(AlterarBoletoRequest $request): void
     {
-        $resultado = $this->call(
+        $this->call(
             TokenScope::COBRANCA_BOLETOS_ALTERAR,
-            fn (AuthenticationToken $token) => $this->cobranca->prorrogarDatasVencimento(
-                $token,
-                new ProrrogarDatasVencimentoRequest([$prorrogacao]),
-            ),
-        )->resultado;
+            fn (AuthenticationToken $token) => $this->cobranca->alterarBoleto($token, $request),
+        );
+    }
 
-        $status = ($resultado[0] ?? throw $this->http->invalid('a resposta não tem o resultado'))->status;
-        $codigo = (int) $status->codigo;
-        if ($codigo < self::HTTP_OK || $codigo >= self::HTTP_REDIRECTION) {
-            throw new ApiException(self::PROVIDER, $status->mensagem ?? 'código ' . $status->codigo, $codigo);
-        }
+    /**
+     * Altera o cadastro do pagador, encontrado pelo CPF ou CNPJ.
+     *
+     * @throws ApiException
+     */
+    public function alterarPagador(AlterarPagadorRequest $request): void
+    {
+        $this->call(
+            TokenScope::COBRANCA_BOLETOS_ALTERAR,
+            fn (AuthenticationToken $token) => $this->cobranca->alterarPagador($token, $request),
+        );
     }
 
     /**

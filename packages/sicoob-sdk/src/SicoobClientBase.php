@@ -110,7 +110,11 @@ abstract class SicoobClientBase
             ],
         ];
         if ('GET' === strtoupper($method)) {
-            $options['query'] = $this->toArray($requestData);
+            // na URL, um booleano iria como 1 ou vazio, que a API recusa
+            $options['query'] = array_map(
+                static fn (mixed $value): mixed => is_bool($value) ? ($value ? 'true' : 'false') : $value,
+                $this->toArray($requestData),
+            );
         } else {
             $options['body'] = $this->toJson($requestData);
         }

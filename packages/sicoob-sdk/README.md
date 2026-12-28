@@ -24,9 +24,23 @@ $boleto = $sicoob->consultarBoleto(new ConsultaBoletoRequest(
 ));
 ```
 
+A API aceita uma alteração do boleto por requisição:
+
+```php
+use Mangati\Sicoob\Dto\CobrancaBancaria\AlteracaoBoleto;
+use Mangati\Sicoob\Dto\CobrancaBancaria\AlterarBoletoRequest;
+
+$sicoob->alterarBoleto(new AlterarBoletoRequest(
+    nossoNumero: $boleto->nossoNumero,
+    numeroCliente: $numeroCliente,
+    codigoModalidade: 1,
+    alteracao: AlteracaoBoleto::vencimento(new DateTimeImmutable('2027-01-20')),
+));
+```
+
 | API | Métodos |
 |---|---|
-| Boleto | `incluirBoleto`, `consultarBoleto`, `segundaViaBoleto`, `prorrogarVencimento`, `baixarBoleto` |
+| Boleto | `incluirBoleto`, `consultarBoleto`, `segundaViaBoleto`, `alterarBoleto`, `alterarPagador`, `baixarBoleto` |
 | Pix | `criarCobrancaPix`, `consultarPix` |
 | Conta corrente | `consultarExtrato`, `consultarSaldo` |
 | Webhooks | `cadastrarWebhookBoletos`, `consultarWebhooksBoletos`, `atualizarWebhookBoletos`, `configurarWebhookPix`, `consultarWebhookPix` |
