@@ -1,6 +1,6 @@
 {
     "name": "mangati/bs2-sdk",
-    "description": "SDK PHP do BS2: boleto híbrido (boleto com Pix)",
+    "description": "SDK PHP do BS2: boleto, boleto com Pix e Pix",
     "type": "library",
     "license": "MIT",
     "authors": [
