@@ -13,7 +13,7 @@ use Throwable;
  * O corpo da resposta fica fora da mensagem porque pode ter dados pessoais:
  * cuidado ao gravá-lo em logs.
  */
-final class ApiException extends RuntimeException
+class ApiException extends RuntimeException
 {
     /**
      * @param string $detail o motivo, sem o nome do provedor

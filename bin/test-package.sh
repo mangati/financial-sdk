@@ -12,7 +12,7 @@ trap 'rm -rf "$dir"' EXIT
 cp -R "$root/packages/$package/." "$dir"
 rm -rf "$dir/vendor" "$dir/composer.lock"
 cd "$dir"
-if [ "$package" != sicoob-sdk ] && [ "$package" != financial-core ]; then
+if [ "$package" != financial-core ]; then
     composer config repositories.core "{\"type\": \"path\", \"url\": \"$root/packages/financial-core\", \"options\": {\"symlink\": false, \"versions\": {\"mangati/financial-core\": \"0.1.x-dev\"}}}"
     composer config minimum-stability dev
     composer config prefer-stable true

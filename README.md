@@ -14,7 +14,7 @@ SDKs PHP para bancos e gateways de pagamento brasileiros. Cada integração é u
 composer require mangati/inter-sdk
 ```
 
-Todos precisam do PHP 8.1 ou mais novo e usam o HttpClient do Symfony. O [`mangati/financial-core`](packages/financial-core) tem o que é comum aos SDKs e é instalado com eles; o do Sicoob não depende dele.
+Todos precisam do PHP 8.1 ou mais novo e usam o HttpClient do Symfony. O [`mangati/financial-core`](packages/financial-core) tem o que é comum aos SDKs e é instalado com eles.
 
 ## Desenvolvimento
 
