@@ -5,7 +5,7 @@ SDKs PHP para bancos e gateways de pagamento brasileiros. Cada integração é u
 | Pacote | Integração | Operações |
 |---|---|---|
 | [`mangati/sicoob-sdk`](packages/sicoob-sdk) | Sicoob | Pix, boleto, conta corrente e webhooks |
-| [`mangati/bs2-sdk`](packages/bs2-sdk) | Banco BS2 | boleto híbrido (boleto com Pix) |
+| [`mangati/bs2-sdk`](packages/bs2-sdk) | Banco BS2 | boleto, boleto com Pix e Pix |
 | [`mangati/inter-sdk`](packages/inter-sdk) | Banco Inter | boleto com Pix e webhook |
 | [`mangati/abacatepay-sdk`](packages/abacatepay-sdk) | AbacatePay | Pix e webhooks |
 | [`mangati/woovi-sdk`](packages/woovi-sdk) | Woovi (OpenPix) | Pix e webhooks |
